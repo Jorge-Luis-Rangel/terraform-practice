@@ -1,0 +1,12 @@
+.env
+__pycache__/
+*.pyc
+.venv/
+
+# Terraform: state, local vars and downloads.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.auto.tfvars
+crash.log
+# .terraform.lock.hcl DOES go in the repo: it pins the provider version.

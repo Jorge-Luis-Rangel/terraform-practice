@@ -2,5 +2,6 @@
 __pycache__
 *.pyc
 .venv
-.terraform
-*.tfstate*
+infra
+compose.yaml
+.env

@@ -1,0 +1,11 @@
+# Usage: docker compose run --rm terraform <init|plan|apply|...>
+services:
+  terraform:
+    build: ./infra
+    user: "${UID:-1000}:${GID:-1000}"
+    working_dir: /infra
+    volumes:
+      - ./infra:/infra
+    environment:
+      - VERCEL_API_TOKEN
+      - TF_VAR_secretos
