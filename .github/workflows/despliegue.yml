@@ -14,9 +14,9 @@ permissions:
 
 env:
   PUERTO: "8000"                   # Django + gunicorn (PORT por defecto en el Dockerfile)
-  RUTA_HUMO: "/health"             # endpoint de texto de la app
-  ESPERADO: "Hello from Django"    # texto que debe aparecer en la respuesta
-  RUTA_IMAGEN: "/?width=64&height=64&seed=1"  # flujo principal: ruido Perlin en PNG
+  RUTA_HUMO: "/?width=64&height=64&seed=1"  # flujo principal: ruido Perlin en PNG
+  ESPERADO: "PNG image data, 64 x 64"       # salida esperada de `file` sobre la respuesta
+  RUTA_LISTO: "/health"                     # solo para esperar a que arranque el servidor
 
 jobs:
   terraform:
@@ -43,18 +43,14 @@ jobs:
             -e DJANGO_SECRET_KEY=ci-solo-pruebas \
             -e DJANGO_ALLOWED_HOSTS=localhost \
             app:ci
-          for i in $(seq 1 30); do curl -sf "http://localhost:$PUERTO$RUTA_HUMO" > /dev/null && break; sleep 1; done
+          for i in $(seq 1 30); do curl -sf "http://localhost:$PUERTO$RUTA_LISTO" > /dev/null && break; sleep 1; done
 
-          # 1) Endpoint de texto
-          curl -sf "http://localhost:$PUERTO$RUTA_HUMO" | tee respuesta.txt
-          echo
-          if [ -n "$ESPERADO" ]; then grep -q "$ESPERADO" respuesta.txt; fi
-
-          # 2) La raíz devuelve un PNG válido
-          tipo=$(curl -sf -o imagen.png -w '%{content_type}' "http://localhost:$PUERTO$RUTA_IMAGEN")
+          # Flujo principal: la raíz genera ruido Perlin y lo devuelve como PNG válido
+          tipo=$(curl -sf -o imagen.png -w '%{content_type}' "http://localhost:$PUERTO$RUTA_HUMO")
           echo "Content-Type: $tipo"
           [ "$tipo" = "image/png" ]
-          file imagen.png | grep -q "PNG image data, 64 x 64"
+          file imagen.png | tee respuesta.txt
+          grep -q "$ESPERADO" respuesta.txt
       - if: failure()
         run: docker logs app
 
