@@ -1,0 +1,82 @@
+# E9 · Despliegue como código.
+# - terraform: formato y validación de infra/ (sin credenciales; no hay apply en el CI).
+# - contenedor: construye la imagen y la prueba de verdad (prueba de humo).
+# - publicar: solo en main, sube la imagen a GitHub Container Registry (ghcr.io).
+name: despliegue-como-codigo
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  PUERTO: "8000"                   # Django + gunicorn (PORT por defecto en el Dockerfile)
+  RUTA_HUMO: "/health"             # endpoint de texto de la app
+  ESPERADO: "Hello from Django"    # texto que debe aparecer en la respuesta
+  RUTA_IMAGEN: "/?width=64&height=64&seed=1"  # flujo principal: ruido Perlin en PNG
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  contenedor:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t app:ci .
+      - name: Prueba de humo
+        run: |
+          # Valores de prueba, nunca claves reales.
+          docker run -d --name app -p "$PUERTO:$PUERTO" \
+            -e DJANGO_SECRET_KEY=ci-solo-pruebas \
+            -e DJANGO_ALLOWED_HOSTS=localhost \
+            app:ci
+          for i in $(seq 1 30); do curl -sf "http://localhost:$PUERTO$RUTA_HUMO" > /dev/null && break; sleep 1; done
+
+          # 1) Endpoint de texto
+          curl -sf "http://localhost:$PUERTO$RUTA_HUMO" | tee respuesta.txt
+          echo
+          if [ -n "$ESPERADO" ]; then grep -q "$ESPERADO" respuesta.txt; fi
+
+          # 2) La raíz devuelve un PNG válido
+          tipo=$(curl -sf -o imagen.png -w '%{content_type}' "http://localhost:$PUERTO$RUTA_IMAGEN")
+          echo "Content-Type: $tipo"
+          [ "$tipo" = "image/png" ]
+          file imagen.png | grep -q "PNG image data, 64 x 64"
+      - if: failure()
+        run: docker logs app
+
+  publicar:
+    if: github.event_name == 'push'
+    needs: [terraform, contenedor]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "IMAGEN=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGEN }}:${{ github.sha }}
+            ${{ env.IMAGEN }}:latest
