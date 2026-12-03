@@ -1,2 +1,4 @@
 Django>=6.0,<6.1
 gunicorn
+numpy
+Pillow
