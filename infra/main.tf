@@ -7,6 +7,11 @@ resource "vercel_project" "app" {
     type = "github"
     repo = var.repositorio
   }
+
+  # Production deployments are public; preview deployments still require login.
+  vercel_authentication = {
+    deployment_type = "only_preview_deployments"
+  }
 }
 
 locals {
