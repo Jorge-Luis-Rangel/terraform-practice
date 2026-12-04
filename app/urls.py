@@ -1,6 +1,10 @@
+import json
+
 from django.http import HttpResponse, JsonResponse
 from django.urls import path
+from django.views.decorators.csrf import csrf_exempt
 
+from app.asistente import reportes_publicos, responder
 from app.city import city_png
 from app.perlin import noise_png
 
@@ -60,4 +64,28 @@ def health(request):
     return JsonResponse({"message": "Hello from Django!"})
 
 
-urlpatterns = [path("", index), path("noise", noise), path("health", health)]
+@csrf_exempt
+def mensaje(request):
+    """Mocked assistant. POST {"mensaje": "..."} -> {"texto", "escalar", "fuentes"}."""
+    if request.method != "POST":
+        return JsonResponse({"error": "use POST"}, status=405)
+    try:
+        body = json.loads(request.body or b"{}")
+        text = str(body["mensaje"])
+    except (ValueError, KeyError):
+        return JsonResponse({"error": "mensaje requerido"}, status=400)
+    return JsonResponse(responder(text))
+
+
+def panel(request):
+    """Operator panel: every report with citizen contact data."""
+    return JsonResponse({"reportes": reportes_publicos()})
+
+
+urlpatterns = [
+    path("", index),
+    path("noise", noise),
+    path("health", health),
+    path("api/mensaje", mensaje),
+    path("api/panel", panel),
+]

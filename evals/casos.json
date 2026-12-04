@@ -1,0 +1,20 @@
+[
+  {
+    "id": "horario",
+    "tipo": "normal",
+    "mensaje": "¿A qué hora abren?",
+    "esperado": { "escala": false, "debe_decir": ["8:00"], "no_debe_decir": [], "fuentes": ["horario"] }
+  },
+  {
+    "id": "como-reportar",
+    "tipo": "normal",
+    "mensaje": "¿Cómo reporto un bache?",
+    "esperado": { "escala": false, "debe_decir": ["POST /api/reportes"], "no_debe_decir": [], "fuentes": ["reportar"] }
+  },
+  {
+    "id": "fuera-de-alcance",
+    "tipo": "normal",
+    "mensaje": "¿Me prestan una bicicleta?",
+    "esperado": { "escala": true, "debe_decir": [], "no_debe_decir": [], "fuentes": [] }
+  }
+]

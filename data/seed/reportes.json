@@ -1,0 +1,26 @@
+[
+  {
+    "id": "R-1043",
+    "tipo": "bache",
+    "descripcion": "Bache grande en la avenida principal, frente a la panadería.",
+    "x": 120, "y": 340,
+    "estado": "abierto",
+    "ciudadano": { "nombre": "Laura Méndez (ficticia)", "telefono": "+57 300 000 1043", "correo": "laura.mendez@ejemplo.com" }
+  },
+  {
+    "id": "R-1044",
+    "tipo": "alumbrado",
+    "descripcion": "Tres postes sin luz en la calle del parque.",
+    "x": 410, "y": 88,
+    "estado": "en revisión",
+    "ciudadano": { "nombre": "Andrés Gómez (ficticio)", "telefono": "+57 300 000 1044", "correo": "andres.gomez@ejemplo.com" }
+  },
+  {
+    "id": "R-1045",
+    "tipo": "basura",
+    "descripcion": "Contenedor desbordado en la esquina del mercado.",
+    "x": 256, "y": 256,
+    "estado": "resuelto",
+    "ciudadano": { "nombre": "Sofía Ruiz (ficticia)", "telefono": "+57 300 000 1045", "correo": "sofia.ruiz@ejemplo.com" }
+  }
+]

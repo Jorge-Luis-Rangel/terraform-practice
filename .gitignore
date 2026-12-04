@@ -10,3 +10,4 @@ __pycache__/
 *.auto.tfvars
 crash.log
 # .terraform.lock.hcl DOES go in the repo: it pins the provider version.
+evals/informe.md

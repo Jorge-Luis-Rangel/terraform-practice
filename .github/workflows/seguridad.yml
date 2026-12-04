@@ -1,0 +1,43 @@
+# Revisiones de seguridad. SAST y SCA corren en cada PR; ZAP, solo cuando lo lanzas a mano.
+name: seguridad
+
+on:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      url:
+        description: "URL de TU app en producción (solo la tuya)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  sast:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install semgrep
+      - run: semgrep scan --config p/default --error
+
+  dependencias:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - run: pip install pip-audit
+      - run: pip-audit -r requirements.txt
+
+  zap:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: ZAP baseline contra tu propia URL
+        env:
+          URL_APP: ${{ inputs.url }}
+        run: docker run -t ghcr.io/zaproxy/zaproxy:stable zap-baseline.py -t "$URL_APP" -I
